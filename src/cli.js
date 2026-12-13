@@ -17,7 +17,7 @@ import {
 import { runSetup } from "./setup.js";
 import { copyText, openUrl } from "./system.js";
 
-const USAGE = `Usage: outlook-mail <command>
+const USAGE = `Usage: emacp <command>
 
 Run without a command for the interactive setup.
 
@@ -26,7 +26,7 @@ Commands:
   login                  sign in to Outlook (device code), once
   logout                 delete the stored, encrypted token
   status                 show the signed-in account and connected clients
-  serve                  run the MCP server over stdio (same as outlook-mail-server)
+  serve                  run the MCP server over stdio (same as emacp-server)
   connect <client>       add the server to bionic, claude or cursor (backs the config up first)
   client-config <client> print what to enter in bionic, claude or cursor
   --version              print the version`;
@@ -72,7 +72,7 @@ const commands = {
 
   async status() {
     const username = await createAuth().account();
-    say(username ? `Signed in as ${username}` : "Not signed in. Run: outlook-mail login");
+    say(username ? `Signed in as ${username}` : "Not signed in. Run: emacp login");
     const status = await clientStatus();
     for (const [client, name] of Object.entries(CLIENTS)) say(`${name}: ${status[client] ? "connected" : "not connected"}`);
     return username ? 0 : 1;

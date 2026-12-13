@@ -5,7 +5,7 @@ import { CLIENTS } from "./clients.js";
  * Every side effect is injected so the flow can be tested with a scripted UI.
  */
 export async function runSetup({ ui, auth, clientStatus, connectClient, isBionicRunning, openUrl, copyText }) {
-  ui.intro(" Outlook Mail · MCP for Bionic ");
+  ui.intro(" emacp · email for your local models ");
 
   while (true) {
     const account = await auth.account();
@@ -102,6 +102,6 @@ async function connect({ ui, status, connectClient, isBionicRunning }) {
   }
   ui.log.success(`${outcome.action === "added" ? "Added to" : "Updated in"} ${name}: ${outcome.path}`);
   if (outcome.backup) ui.log.info(`Backup of the previous file: ${outcome.backup}`);
-  ui.log.info(`Restart ${name} (close it completely and open it again) to load Outlook Mail.`);
+  ui.log.info(`Restart ${name} (close it completely and open it again) to load emacp.`);
   return "done";
 }

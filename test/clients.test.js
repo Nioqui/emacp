@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { existsSync } from "node:fs";
 import { configPath, connect, serverEntry } from "../src/clients.js";
 
-const entry = { command: "C:\\node\\node.exe", args: ["C:\\pkg\\outlook-mail-mcp\\src\\index.js"], cwd: "C:\\pkg\\outlook-mail-mcp" };
+const entry = { command: "C:\\node\\node.exe", args: ["C:\\pkg\\emacp\\src\\index.js"], cwd: "C:\\pkg\\emacp" };
 
 async function withHome(fn) {
   const home = await mkdtemp(join(tmpdir(), "omm-home-"));
@@ -33,7 +34,8 @@ const andesito = {
 test("serverEntry points node at this package's server script", () => {
   const e = serverEntry();
   assert.equal(e.command, process.execPath);
-  assert.match(e.args[0].replaceAll("\\", "/"), /outlook-mail-mcp\/src\/index\.js$/);
+  assert.ok(existsSync(e.args[0]), "the server script exists");
+  assert.match(e.args[0].replaceAll("\\", "/"), /\/src\/index\.js$/);
 });
 
 test("connect bionic adds our server, keeps others and backs up first", async () => {
@@ -48,7 +50,7 @@ test("connect bionic adds our server, keeps others and backs up first", async ()
     const data = await readJson(path);
     assert.deepEqual(data.servers[0], andesito);
     const ours = data.servers[1];
-    assert.equal(ours.name, "Outlook Mail");
+    assert.equal(ours.name, "Emacp");
     assert.equal(ours.enabled, true);
     assert.match(ours.id, /^[0-9a-f-]{36}$/);
     assert.deepEqual(ours.connection, { type: "stdio", command: entry.command, args: entry.args, cwd: entry.cwd, env: {}, timeoutMs: 120000 });
@@ -58,14 +60,14 @@ test("connect bionic adds our server, keeps others and backs up first", async ()
   });
 });
 
-test("connect bionic updates our entry in place, keeping its id, env and enabled flag", async () => {
+test("connect bionic updates our entry (also the old outlook-mail-mcp one) in place, keeping its id, env and enabled flag", async () => {
   await withHome(async ({ home, env }) => {
     const path = configPath("bionic", env);
     const old = {
       id: "keep-me",
       name: "Outlook Mail",
       enabled: false,
-      connection: { type: "stdio", command: "C:\\old\\node.exe", args: ["D:\\old\\outlook-mail-mcp\\src\\index.js"], env: { OUTLOOK_CLIENT_ID: "x" } },
+      connection: { type: "stdio", command: "C:\\old\\node.exe", args: ["D:\\old\\outlook-mail-mcp\\src\\index.js"], env: { EMACP_CLIENT_ID: "x" } },
     };
     await writeJson(path, { servers: [andesito, old] });
 
@@ -76,7 +78,7 @@ test("connect bionic updates our entry in place, keeping its id, env and enabled
     assert.equal(servers.length, 2);
     assert.equal(servers[1].id, "keep-me");
     assert.equal(servers[1].enabled, false);
-    assert.deepEqual(servers[1].connection.env, { OUTLOOK_CLIENT_ID: "x" });
+    assert.deepEqual(servers[1].connection.env, { EMACP_CLIENT_ID: "x" });
     assert.equal(servers[1].connection.command, entry.command);
 
     const again = await connect("bionic", entry, { env, backupDir: join(home, "b"), isBionicRunning: async () => false });
@@ -126,7 +128,7 @@ test("connect cursor creates mcpServers entry and keeps other servers", async ()
 
     assert.equal(outcome.action, "added");
     assert.deepEqual(await readJson(path), {
-      mcpServers: { other: { command: "x" }, "outlook-mail": { command: entry.command, args: entry.args } },
+      mcpServers: { other: { command: "x" }, "emacp": { command: entry.command, args: entry.args } },
     });
   });
 });
@@ -140,6 +142,21 @@ test("connect claude creates the config file when the app folder exists", async 
 
     assert.equal(outcome.action, "added");
     assert.equal(outcome.backup, null);
-    assert.deepEqual((await readJson(path)).mcpServers["outlook-mail"], { command: entry.command, args: entry.args });
+    assert.deepEqual((await readJson(path)).mcpServers["emacp"], { command: entry.command, args: entry.args });
+  });
+});
+
+test("connect cursor moves the old outlook-mail entry to emacp, keeping its env", async () => {
+  await withHome(async ({ home, env }) => {
+    const path = configPath("cursor", env);
+    const old = { command: "C:\\node.exe", args: ["D:\\x\\outlook-mail-mcp\\src\\index.js"], env: { EMACP_TENANT: "consumers" } };
+    await writeJson(path, { mcpServers: { other: { command: "x" }, "outlook-mail": old } });
+
+    const outcome = await connect("cursor", entry, { env, backupDir: join(home, "b") });
+
+    assert.equal(outcome.action, "updated");
+    assert.deepEqual(await readJson(path), {
+      mcpServers: { other: { command: "x" }, emacp: { command: entry.command, args: entry.args, env: { EMACP_TENANT: "consumers" } } },
+    });
   });
 });

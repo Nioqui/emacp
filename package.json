@@ -1,7 +1,7 @@
 {
-  "name": "outlook-mail-mcp",
-  "version": "0.1.0",
-  "description": "Outlook mail MCP server for small local models",
+  "name": "emacp",
+  "version": "0.2.0",
+  "description": "Email MCP server for small local models: triage your Outlook mailbox from LM Studio Bionic, Claude Desktop or Cursor",
   "scripts": {
     "test": "node --test",
     "start": "node src/index.js",
@@ -17,8 +17,8 @@
     "zod": "^4.6.7"
   },
   "bin": {
-    "outlook-mail": "src/cli.js",
-    "outlook-mail-server": "src/index.js"
+    "emacp": "src/cli.js",
+    "emacp-server": "src/index.js"
   },
   "files": [
     "src",
@@ -30,9 +30,9 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Nioqui/outlook-mail-mcp.git"
+    "url": "git+https://github.com/Nioqui/emacp.git"
   },
-  "homepage": "https://github.com/Nioqui/outlook-mail-mcp#readme",
+  "homepage": "https://github.com/Nioqui/emacp#readme",
   "keywords": [
     "mcp",
     "outlook",

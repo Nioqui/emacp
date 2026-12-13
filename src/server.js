@@ -24,11 +24,11 @@ const safe = (handler) => async (args) => {
 };
 
 /**
- * Builds the Outlook MCP server.
+ * Builds the emacp MCP server.
  * @param {{ graph: ReturnType<typeof import("./graph.js").createGraphClient> }} deps
  */
 export function createServer({ graph }) {
-  const server = new McpServer({ name: "outlook-mail", version: "0.1.0" });
+  const server = new McpServer({ name: "emacp", version: "0.2.0" });
   const handles = new HandleRegistry();
 
   /** Runs an action per handle and reports successes and failures. */

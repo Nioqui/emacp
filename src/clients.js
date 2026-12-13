@@ -1,5 +1,5 @@
 /**
- * Writes the Outlook Mail entry into an MCP client's config (`outlook-mail connect`).
+ * Writes the emacp entry into an MCP client's config (`emacp connect`).
  *
  * Rules for every client: back the file up first, add or update only our entry and never
  * touch the user's other servers, and write nothing when the file is not in the expected format.
@@ -15,8 +15,10 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 export const CLIENTS = { bionic: "Bionic", claude: "Claude Desktop", cursor: "Cursor" };
-export const SERVER_NAME = "Outlook Mail";
-export const SERVER_KEY = "outlook-mail";
+export const SERVER_NAME = "Emacp";
+export const SERVER_KEY = "emacp";
+// Key used before the rename to emacp; `connect` moves it to SERVER_KEY.
+const LEGACY_SERVER_KEY = "outlook-mail";
 export const DESCRIPTION = "Read, sort and clean up your Outlook mailbox: list, read, move to junk and delete emails.";
 const TIMEOUT_MS = 120000;
 
@@ -52,9 +54,9 @@ export function isBionicRunning() {
 /** An entry is ours when it runs this package's server script. */
 function isOurs(command, args) {
   const name = (command ?? "").replaceAll("\\", "/").split("/").pop().toLowerCase().replace(/\.(exe|cmd)$/, "");
-  if (name === "outlook-mail-server") return true;
+  if (name === "emacp-server" || name === "outlook-mail-server") return true;
   const script = (Array.isArray(args) ? args[0] ?? "" : "").replaceAll("\\", "/").toLowerCase();
-  return script.endsWith("/outlook-mail-mcp/src/index.js");
+  return script.endsWith("/emacp/src/index.js") || script.endsWith("/outlook-mail-mcp/src/index.js");
 }
 
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -91,6 +93,11 @@ function mergeMcpServers(data, entry) {
   }
   const result = structuredClone(data);
   result.mcpServers ??= {};
+  const legacy = result.mcpServers[LEGACY_SERVER_KEY];
+  if (isObject(legacy) && isOurs(legacy.command, legacy.args) && !(SERVER_KEY in result.mcpServers)) {
+    result.mcpServers[SERVER_KEY] = legacy;
+  }
+  if (isObject(legacy) && isOurs(legacy.command, legacy.args)) delete result.mcpServers[LEGACY_SERVER_KEY];
   const previous = isObject(result.mcpServers[SERVER_KEY]) ? result.mcpServers[SERVER_KEY] : {};
   result.mcpServers[SERVER_KEY] = { ...previous, command: entry.command, args: entry.args };
   return result;
@@ -113,7 +120,7 @@ export async function clientStatus(env = process.env) {
 const wasOurs = (client, data) =>
   client === "bionic"
     ? data.servers.some((s) => isOurs(s.connection?.command, s.connection?.args))
-    : isObject(data.mcpServers?.[SERVER_KEY]);
+    : isObject(data.mcpServers?.[SERVER_KEY]) || isObject(data.mcpServers?.[LEGACY_SERVER_KEY]);
 
 async function exists(path) {
   return stat(path).then(() => true, () => false);
@@ -162,7 +169,7 @@ export async function connect(client, entry, { env = process.env, backupDir, isB
     backup = await freeBackupPath(backupDir, client, path.split(/[\\/]/).pop());
     await copyFile(path, backup);
   }
-  const temporary = `${path}.outlook-mail-tmp`;
+  const temporary = `${path}.emacp-tmp`;
   try {
     await writeFile(temporary, `${JSON.stringify(merged, null, 2)}\n`, "utf8");
     await rename(temporary, path);
