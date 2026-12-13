@@ -26,7 +26,43 @@ npm install -g github:Nioqui/emacp
 emacp
 ```
 
-`emacp` with no command opens an interactive setup: sign in to Outlook and connect Bionic, Claude Desktop or Cursor from a menu. Close Bionic before connecting it.
+`emacp` with no command opens an interactive setup in the terminal:
+
+```
+┌   emacp · email for your local models
+│
+◇  Status ───────────────────────────╮
+│  ✔ Account   you@outlook.com        │
+│  ✔ Bionic          connected        │
+│  · Claude Desktop  not connected    │
+│  · Cursor          not connected    │
+├─────────────────────────────────────╯
+◆  What do you want to do?
+│  ● Sign in again
+│  ○ Connect to an app
+│  ○ Sign out
+│  ○ Exit
+```
+
+1. **Sign in to Outlook**: the code is shown, copied to your clipboard and your browser opens. Paste the code and sign in.
+2. **Connect to an app**: pick Bionic, Claude Desktop or Cursor. Close Bionic first; the setup asks you to and lets you retry.
+3. Restart the app. It starts the server by itself; there is nothing else to run.
+
+The menu always suggests the next step and shows the status again after each action.
+
+## Using it
+
+Ask your model in plain words, for example:
+
+- "Who sends me the most email?" → `top_senders`
+- "Show the emails from news@shop.com and move them to junk" → `list_emails` with `from`, then `move_emails`
+- "Read m3" → `read_email`
+
+Your app asks you to approve each tool call before it runs. Short ids (`m1`, `m2`, ...) last while the app keeps the server running; after a restart the model lists the emails again.
+
+emacp cannot send email or delete permanently.
+
+## Sign-in and token
 
 `emacp login` prints a code and a URL. Open the URL, enter the code and sign in with your Outlook account. The token cache is stored in `%APPDATA%\emacp\token-cache.bin`, encrypted with Windows DPAPI (current user). On macOS and Linux it is a plain file readable only by your user. `emacp logout` deletes it.
 
@@ -52,6 +88,20 @@ emacp connect bionic
 ```
 
 Your sign-in is reused from `%APPDATA%\outlook-mail-mcp`, and `connect` updates the old entry instead of adding a second one. The old `OUTLOOK_*` variables are no longer read; rename them to `EMACP_*`.
+
+## Try the setup without touching your config
+
+Point the setup at a throwaway folder (PowerShell; close the window afterwards):
+
+```powershell
+$t = "$env:TEMP\emacp-test"
+mkdir "$t\.lmstudio\apps\bionic\.internal", "$t\.cursor", "$t\AppData\Claude" -Force | Out-Null
+'{"servers":[]}' | Set-Content "$t\.lmstudio\apps\bionic\.internal\ng-mcp.json"
+$env:EMACP_CACHE_DIR = "$t\cache"; $env:USERPROFILE = $t; $env:APPDATA = "$t\AppData"
+emacp
+```
+
+Signing in is still a real Microsoft sign-in, but the token stays in the test folder.
 
 ## Development
 
