@@ -1,0 +1,42 @@
+{
+  "name": "outlook-mail-mcp",
+  "version": "0.1.0",
+  "description": "Outlook mail MCP server for small local models",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/index.js",
+    "login": "node src/cli.js login",
+    "logout": "node src/cli.js logout"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "@azure/msal-node": "^7.2.4",
+    "@clack/prompts": "^1.9.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "bin": {
+    "outlook-mail": "src/cli.js",
+    "outlook-mail-server": "src/index.js"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Nioqui/outlook-mail-mcp.git"
+  },
+  "homepage": "https://github.com/Nioqui/outlook-mail-mcp#readme",
+  "keywords": [
+    "mcp",
+    "outlook",
+    "lmstudio",
+    "bionic"
+  ]
+}
