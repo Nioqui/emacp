@@ -102,6 +102,26 @@ export function createGraphClient({ getToken, fetchImpl = fetch }) {
       return moved.id ?? id;
     },
 
+    /** Saves a new email in Drafts. It is never sent. */
+    async createDraft({ to, cc = [], subject, body }) {
+      const recipients = (list) => list.map((address) => ({ emailAddress: { address } }));
+      return request("POST", "/me/messages", {
+        body: {
+          subject,
+          body: { contentType: "Text", content: body },
+          toRecipients: recipients(to),
+          ...(cc.length ? { ccRecipients: recipients(cc) } : {}),
+        },
+      });
+    },
+
+    /** Saves a reply (or reply all) in Drafts, with `comment` as the text. It is never sent. */
+    async createReplyDraft(id, comment, replyAll) {
+      return request("POST", `${messagePath(id)}/${replyAll ? "createReplyAll" : "createReply"}`, {
+        body: { comment },
+      });
+    },
+
     async setRead(id, isRead) {
       await request("PATCH", messagePath(id), { body: { isRead } });
     },

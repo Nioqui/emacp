@@ -54,6 +54,8 @@ test("exposes a small set of tools", async () => {
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((t) => t.name).sort(), [
     "delete_emails",
+    "draft_email",
+    "draft_reply",
     "list_emails",
     "mark_read",
     "move_emails",
@@ -267,4 +269,64 @@ test("graph retries once after 429", async () => {
   const out = text(await client.callTool({ name: "list_emails", arguments: {} }));
   assert.equal(fetchImpl.calls.length, 2);
   assert.equal(out, "No emails found.");
+});
+
+test("draft_email saves a draft and never sends", async () => {
+  const fetchImpl = fakeFetch(() => ({ status: 201, json: { id: "d1", webLink: "https://outlook.live.com/owa/?ItemID=d1" } }));
+  const client = await connect(fetchImpl);
+
+  const out = text(
+    await client.callTool({
+      name: "draft_email",
+      arguments: { to: ["ana@x.com"], cc: ["bo@x.com"], subject: "Hi", body: "Line 1\nLine 2" },
+    }),
+  );
+
+  assert.equal(fetchImpl.calls.length, 1);
+  const call = fetchImpl.calls[0];
+  assert.equal(call.method, "POST");
+  assert.equal(call.url.pathname, "/v1.0/me/messages");
+  assert.deepEqual(call.body, {
+    subject: "Hi",
+    body: { contentType: "Text", content: "Line 1\nLine 2" },
+    toRecipients: [{ emailAddress: { address: "ana@x.com" } }],
+    ccRecipients: [{ emailAddress: { address: "bo@x.com" } }],
+  });
+  assert.ok(!fetchImpl.calls.some((c) => c.url.pathname.endsWith("/send")), "never calls send");
+  assert.match(out, /Draft m1 saved in Drafts\. It was not sent/);
+  assert.match(out, /https:\/\/outlook\.live\.com\/owa\/\?ItemID=d1/);
+});
+
+test("draft_email rejects an invalid address", async () => {
+  const client = await connect(fakeFetch(() => ({})));
+  const result = await client.callTool({ name: "draft_email", arguments: { to: ["not-an-email"], subject: "x", body: "y" } });
+  assert.equal(result.isError, true);
+});
+
+test("draft_reply creates a reply draft with the text as comment", async () => {
+  const fetchImpl = fakeFetch((call) => {
+    if (call.method === "GET") return { json: { value: [fakeMessage("a")] } };
+    return { status: 201, json: { id: "r1", webLink: "https://outlook.live.com/owa/?ItemID=r1" } };
+  });
+  const client = await connect(fetchImpl);
+  await client.callTool({ name: "list_emails", arguments: {} });
+
+  const out = text(await client.callTool({ name: "draft_reply", arguments: { id: "m1", body: "Thanks!", reply_all: true } }));
+
+  const call = fetchImpl.calls.at(-1);
+  assert.equal(decodeURIComponent(call.url.pathname), "/v1.0/me/messages/a/createReplyAll");
+  assert.deepEqual(call.body, { comment: "Thanks!" });
+  assert.match(out, /Reply draft m2 saved in Drafts\. It was not sent/);
+});
+
+test("draft_reply replies only to the sender by default", async () => {
+  const fetchImpl = fakeFetch((call) =>
+    call.method === "GET" ? { json: { value: [fakeMessage("a")] } } : { status: 201, json: { id: "r1" } },
+  );
+  const client = await connect(fetchImpl);
+  await client.callTool({ name: "list_emails", arguments: {} });
+
+  await client.callTool({ name: "draft_reply", arguments: { id: "m1", body: "Ok" } });
+
+  assert.equal(decodeURIComponent(fetchImpl.calls.at(-1).url.pathname), "/v1.0/me/messages/a/createReply");
 });

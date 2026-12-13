@@ -28,7 +28,7 @@ const safe = (handler) => async (args) => {
  * @param {{ graph: ReturnType<typeof import("./graph.js").createGraphClient> }} deps
  */
 export function createServer({ graph }) {
-  const server = new McpServer({ name: "emacp", version: "0.2.0" });
+  const server = new McpServer({ name: "emacp", version: "0.3.0" });
   const handles = new HandleRegistry();
 
   /** Runs an action per handle and reports successes and failures. */
@@ -147,6 +147,54 @@ export function createServer({ graph }) {
     safe(async ({ ids: list, read }) => {
       const { done, failures } = await forEachHandle(list, (_handle, id) => graph.setRead(id, read));
       return ok(report(`Marked ${done} of ${list.length} as ${read ? "read" : "unread"}.`, failures));
+    }),
+  );
+
+  const draftSaved = (kind, handle, draft) =>
+    ok(
+      [
+        `${kind} ${handle} saved in Drafts. It was not sent: the user reviews and sends it from Outlook.`,
+        ...(draft.webLink ? [`Open it: ${draft.webLink}`] : []),
+      ].join("\n"),
+    );
+  const addresses = z.array(z.string().email()).max(20);
+
+  server.registerTool(
+    "draft_email",
+    {
+      title: "Draft a new email",
+      description:
+        "Write a new email and save it in Drafts. It is NOT sent: the user reviews and sends it from Outlook.",
+      inputSchema: {
+        to: addresses.min(1).describe('Recipient addresses, e.g. ["ana@example.com"].'),
+        cc: addresses.default([]).describe("Optional CC addresses."),
+        subject: z.string().min(1).max(255),
+        body: z.string().min(1).max(20000).describe("Plain text body."),
+      },
+      annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    safe(async ({ to, cc, subject, body }) => {
+      const draft = await graph.createDraft({ to, cc, subject, body });
+      return draftSaved("Draft", handles.handleFor(draft.id), draft);
+    }),
+  );
+
+  server.registerTool(
+    "draft_reply",
+    {
+      title: "Draft a reply",
+      description:
+        "Write a reply to an email from list_emails and save it in Drafts. It is NOT sent: the user reviews and sends it from Outlook.",
+      inputSchema: {
+        id: z.string().describe('Short id of the email to reply to, e.g. "m3".'),
+        body: z.string().min(1).max(20000).describe("Plain text of the reply. The original email is quoted below it."),
+        reply_all: z.boolean().default(false).describe("Reply to everyone instead of only the sender."),
+      },
+      annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    safe(async ({ id, body, reply_all }) => {
+      const draft = await graph.createReplyDraft(handles.idFor(id), body, reply_all);
+      return draftSaved("Reply draft", handles.handleFor(draft.id), draft);
     }),
   );
 

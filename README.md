@@ -2,7 +2,7 @@
 
 Email MCP for small local models: lets LM Studio Bionic, Claude Desktop or Cursor triage an Outlook mailbox through Microsoft Graph.
 
-Built for small models: six tools, short ids (`m1`, `m2`, ...) instead of 150-character Graph ids, and compact one-line text output.
+Built for small models: eight tools, short ids (`m1`, `m2`, ...) instead of 150-character Graph ids, and compact one-line text output.
 
 ## Tools
 
@@ -14,8 +14,12 @@ Built for small models: six tools, short ids (`m1`, `m2`, ...) instead of 150-ch
 | `delete_emails` | Moves emails to Deleted Items. It never deletes permanently. |
 | `move_emails` | Moves emails to `junk`, `inbox` or `archive`. |
 | `mark_read` | Marks emails as read or unread. |
+| `draft_email` | Writes a new email and saves it in Drafts. |
+| `draft_reply` | Writes a reply (or reply all) to an email and saves it in Drafts. |
 
 Email content is returned marked as untrusted data, so the model is told not to follow instructions inside emails.
+
+**emacp never sends email.** Drafts wait in your Drafts folder until you review and send them from Outlook. A model that reads untrusted email and can also send it could be tricked into leaking your mail; keeping the send button with you closes that door.
 
 ## Install
 
@@ -57,6 +61,7 @@ Ask your model in plain words, for example:
 - "Who sends me the most email?" → `top_senders`
 - "Show the emails from news@shop.com and move them to junk" → `list_emails` with `from`, then `move_emails`
 - "Read m3" → `read_email`
+- "Reply to m3 saying I can meet on Friday" → `draft_reply`, then open the link and send it from Outlook
 
 Your app asks you to approve each tool call before it runs. Short ids (`m1`, `m2`, ...) last while the app keeps the server running; after a restart the model lists the emails again.
 
