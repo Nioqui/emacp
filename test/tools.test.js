@@ -209,6 +209,38 @@ test("move_emails moves to the chosen folder", async () => {
   assert.match(out, /Moved 1 of 1 to junk/);
 });
 
+test("folder names are accepted in any case and with spaces around", async () => {
+  const fetchImpl = fakeFetch((call) =>
+    call.method === "GET" ? { json: { value: [fakeMessage("a")] } } : { status: 201, json: { id: "a2" } },
+  );
+  const client = await connect(fetchImpl);
+
+  const listed = await client.callTool({ name: "list_emails", arguments: { folder: "Inbox" } });
+  assert.ok(!listed.isError, text(listed));
+  assert.equal(fetchImpl.calls[0].url.pathname, "/v1.0/me/mailFolders/inbox/messages");
+
+  const moved = await client.callTool({ name: "move_emails", arguments: { ids: ["m1"], to: " JUNK " } });
+  assert.match(text(moved), /Moved 1 of 1 to junk/);
+  assert.deepEqual(fetchImpl.calls.at(-1).body, { destinationId: "junkemail" });
+
+  const senders = await client.callTool({ name: "top_senders", arguments: { folder: "Archive", scan: 10 } });
+  assert.match(text(senders), /Scanned 1 emails in archive/);
+});
+
+test("an unknown folder is still rejected", async () => {
+  const client = await connect(fakeFetch(() => ({ json: { value: [] } })));
+  const result = await client.callTool({ name: "list_emails", arguments: { folder: "Spam" } });
+  assert.equal(result.isError, true);
+});
+
+test("tool schemas still list the folder names", async () => {
+  const client = await connect(fakeFetch(() => ({})));
+  const { tools } = await client.listTools();
+  const schema = (name) => tools.find((t) => t.name === name).inputSchema.properties;
+  assert.deepEqual(schema("list_emails").folder.enum, ["inbox", "junk", "deleted", "sent", "archive", "drafts"]);
+  assert.deepEqual(schema("move_emails").to.enum, ["inbox", "junk", "archive"]);
+});
+
 test("mark_read patches isRead", async () => {
   const fetchImpl = fakeFetch((call) =>
     call.method === "GET" ? { json: { value: [fakeMessage("a")] } } : { json: {} },

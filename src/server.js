@@ -5,6 +5,9 @@ import { HandleRegistry } from "./handles.js";
 import { cleanBody, formatAddress, formatMessageLine, shortDate } from "./format.js";
 
 const folderNames = /** @type {[string, ...string[]]} */ (Object.keys(FOLDERS));
+/** An enum that also accepts other casing and spaces around ("Inbox", " JUNK "), which small models often send. */
+const looseEnum = (values) =>
+  z.preprocess((value) => (typeof value === "string" ? value.trim().toLowerCase() : value), z.enum(values));
 const ids = z
   .array(z.string())
   .min(1)
@@ -61,7 +64,7 @@ export function createServer({ graph }) {
         { folder: "inbox", unread_only: true, limit: 15 },
       ),
       inputSchema: {
-        folder: z.enum(folderNames).default("inbox").describe("Folder to list."),
+        folder: looseEnum(folderNames).default("inbox").describe("Folder to list."),
         unread_only: z.boolean().default(false).describe("Only unread emails."),
         from: z.string().email().optional().describe("Only emails from this exact sender address."),
         search: z.string().min(1).optional().describe("Free-text search (subject, body, sender). Ignores skip and from."),
@@ -135,7 +138,7 @@ export function createServer({ graph }) {
       ),
       inputSchema: {
         ids,
-        to: z.enum(["inbox", "junk", "archive"]).describe("Destination folder."),
+        to: looseEnum(["inbox", "junk", "archive"]).describe("Destination folder."),
       },
       annotations: { destructiveHint: false, idempotentHint: true },
     },
@@ -222,7 +225,7 @@ export function createServer({ graph }) {
         { folder: "inbox", scan: 300 },
       ),
       inputSchema: {
-        folder: z.enum(folderNames).default("inbox"),
+        folder: looseEnum(folderNames).default("inbox"),
         scan: z.number().int().min(10).max(1000).default(300).describe("How many recent emails to scan."),
         limit: z.number().int().min(1).max(50).default(15).describe("How many senders to return."),
       },

@@ -17,6 +17,8 @@ Built for small models: eight tools, short ids (`m1`, `m2`, ...) instead of 150-
 | `draft_email` | Writes a new email and saves it in Drafts. |
 | `draft_reply` | Writes a reply (or reply all) to an email and saves it in Drafts. |
 
+Folder names accept any case (`Inbox` works like `inbox`), because small models often capitalize them.
+
 Email content is returned marked as untrusted data, so the model is told not to follow instructions inside emails.
 
 **emacp never sends email.** Drafts wait in your Drafts folder until you review and send them from Outlook. A model that reads untrusted email and can also send it could be tricked into leaking your mail; keeping the send button with you closes that door.
