@@ -66,6 +66,21 @@ test("exposes a small set of tools", async () => {
   assert.equal(del.annotations.destructiveHint, true);
 });
 
+test("every tool description ends with an example arguments object that fits its schema", async () => {
+  const client = await connect(fakeFetch(() => ({})));
+  const { tools } = await client.listTools();
+  for (const tool of tools) {
+    const match = tool.description.match(/Example arguments: (\{.*\})$/);
+    assert.ok(match, `${tool.name} has no example arguments`);
+    const example = JSON.parse(match[1]);
+    assert.equal(typeof example, "object", `${tool.name} example is not an object`);
+    assert.ok(!Array.isArray(example), `${tool.name} example is an array`);
+    const { properties = {}, required = [] } = tool.inputSchema;
+    for (const key of Object.keys(example)) assert.ok(key in properties, `${tool.name} example has unknown key ${key}`);
+    for (const key of required) assert.ok(key in example, `${tool.name} example misses required key ${key}`);
+  }
+});
+
 test("list_emails shows short ids and compact lines from the inbox", async () => {
   const longId = "AAMkAGI2" + "x".repeat(140);
   const fetchImpl = fakeFetch(() => ({ json: { value: [fakeMessage(longId), fakeMessage("b", { isRead: true })] } }));

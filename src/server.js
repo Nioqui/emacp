@@ -11,6 +11,9 @@ const ids = z
   .max(50)
   .describe('Short email ids from list_emails, e.g. ["m1", "m4"]. Max 50.');
 
+/** Appends a literal call example: small models copy examples better than they read schemas. */
+const withExample = (text, args) => `${text} Example arguments: ${JSON.stringify(args)}`;
+
 const ok = (text) => ({ content: [{ type: "text", text }] });
 const fail = (error) => ({ content: [{ type: "text", text: `Error: ${error.message}` }], isError: true });
 
@@ -53,8 +56,10 @@ export function createServer({ graph }) {
     "list_emails",
     {
       title: "List emails",
-      description:
+      description: withExample(
         "List emails in a folder, newest first. Returns one line per email: id | read status | date | from | subject | preview. Use the short ids (m1, m2...) with the other tools.",
+        { folder: "inbox", unread_only: true, limit: 15 },
+      ),
       inputSchema: {
         folder: z.enum(folderNames).default("inbox").describe("Folder to list."),
         unread_only: z.boolean().default(false).describe("Only unread emails."),
@@ -76,7 +81,7 @@ export function createServer({ graph }) {
     "read_email",
     {
       title: "Read email",
-      description: "Read one email's full text by its short id from list_emails.",
+      description: withExample("Read one email's full text by its short id from list_emails.", { id: "m3" }),
       inputSchema: {
         id: z.string().describe('Short id from list_emails, e.g. "m3".'),
         max_chars: z.number().int().min(100).max(20000).default(3000).describe("Maximum body characters."),
@@ -105,7 +110,10 @@ export function createServer({ graph }) {
     "delete_emails",
     {
       title: "Delete emails",
-      description: "Move emails to Deleted Items (recoverable from Outlook). Never deletes permanently.",
+      description: withExample(
+        "Move emails to Deleted Items (recoverable from Outlook). Never deletes permanently. Pass the ids inside an object, never a bare list.",
+        { ids: ["m1", "m2"] },
+      ),
       inputSchema: { ids },
       annotations: { destructiveHint: true, idempotentHint: false },
     },
@@ -121,7 +129,10 @@ export function createServer({ graph }) {
     "move_emails",
     {
       title: "Move emails",
-      description: 'Move emails to a folder. Use to: "junk" for spam, "inbox" to rescue an email from junk, "archive" to archive.',
+      description: withExample(
+        'Move emails to a folder. Use to: "junk" for spam, "inbox" to rescue an email from junk, "archive" to archive. Both ids and to are required.',
+        { ids: ["m1", "m2"], to: "junk" },
+      ),
       inputSchema: {
         ids,
         to: z.enum(["inbox", "junk", "archive"]).describe("Destination folder."),
@@ -140,7 +151,7 @@ export function createServer({ graph }) {
     "mark_read",
     {
       title: "Mark read or unread",
-      description: "Mark emails as read (read=true) or unread (read=false).",
+      description: withExample("Mark emails as read (read=true) or unread (read=false).", { ids: ["m1", "m2"], read: true }),
       inputSchema: { ids, read: z.boolean().default(true) },
       annotations: { idempotentHint: true },
     },
@@ -163,8 +174,10 @@ export function createServer({ graph }) {
     "draft_email",
     {
       title: "Draft a new email",
-      description:
+      description: withExample(
         "Write a new email and save it in Drafts. It is NOT sent: the user reviews and sends it from Outlook.",
+        { to: ["ana@example.com"], subject: "Meeting", body: "Hi Ana, ..." },
+      ),
       inputSchema: {
         to: addresses.min(1).describe('Recipient addresses, e.g. ["ana@example.com"].'),
         cc: addresses.default([]).describe("Optional CC addresses."),
@@ -183,8 +196,10 @@ export function createServer({ graph }) {
     "draft_reply",
     {
       title: "Draft a reply",
-      description:
+      description: withExample(
         "Write a reply to an email from list_emails and save it in Drafts. It is NOT sent: the user reviews and sends it from Outlook.",
+        { id: "m3", body: "Thanks, I will check it." },
+      ),
       inputSchema: {
         id: z.string().describe('Short id of the email to reply to, e.g. "m3".'),
         body: z.string().min(1).max(20000).describe("Plain text of the reply. The original email is quoted below it."),
@@ -202,8 +217,10 @@ export function createServer({ graph }) {
     "top_senders",
     {
       title: "Top senders",
-      description:
+      description: withExample(
         "Count who sends the most emails in a folder. Useful to spot newsletters and spam; then use list_emails with from=<address>.",
+        { folder: "inbox", scan: 300 },
+      ),
       inputSchema: {
         folder: z.enum(folderNames).default("inbox"),
         scan: z.number().int().min(10).max(1000).default(300).describe("How many recent emails to scan."),
