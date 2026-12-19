@@ -5,6 +5,8 @@
  * touch the user's other servers, and write nothing when the file is not in the expected format.
  * Bionic keeps its servers in an internal, undocumented file (ng-mcp.json); an update may change
  * its format, which is why an unexpected shape stops the command instead of being guessed at.
+ * Unsloth Desktop does not watch a config file: its mcpServers file is the one imported from
+ * Manage MCP servers > Import config.
  */
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -14,7 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
-export const CLIENTS = { bionic: "Bionic", claude: "Claude Desktop", cursor: "Cursor" };
+export const CLIENTS = { bionic: "Bionic", claude: "Claude Desktop", cursor: "Cursor", unsloth: "Unsloth Desktop" };
 export const SERVER_NAME = "Emacp";
 export const SERVER_KEY = "emacp";
 // Key used before the rename to emacp; `connect` moves it to SERVER_KEY.
@@ -37,6 +39,7 @@ export function configPath(client, env = process.env) {
   const home = userHome(env);
   if (client === "bionic") return join(home, ".lmstudio", "apps", "bionic", ".internal", "ng-mcp.json");
   if (client === "cursor") return join(home, ".cursor", "mcp.json");
+  if (client === "unsloth") return join(home, ".unsloth", "mcp_servers.json");
   if (process.platform === "win32") return join(env.APPDATA || join(home, "AppData", "Roaming"), "Claude", "claude_desktop_config.json");
   if (process.platform === "darwin") return join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json");
   return join(home, ".config", "Claude", "claude_desktop_config.json");

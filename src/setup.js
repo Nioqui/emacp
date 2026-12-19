@@ -19,7 +19,7 @@ export async function runSetup({ ui, auth, clientStatus, connectClient, isBionic
         account
           ? { value: "login", label: "Sign in again", hint: "use another account or refresh the session" }
           : { value: "login", label: "Sign in to Outlook", hint: "opens your browser" },
-        { value: "connect", label: "Connect to an app", hint: "Bionic, Claude Desktop or Cursor" },
+        { value: "connect", label: "Connect to an app", hint: "Bionic, Claude Desktop, Cursor or Unsloth Desktop" },
         ...(account ? [{ value: "logout", label: "Sign out", hint: "deletes the stored token" }] : []),
         { value: "exit", label: "Exit" },
       ],
@@ -102,6 +102,10 @@ async function connect({ ui, status, connectClient, isBionicRunning }) {
   }
   ui.log.success(`${outcome.action === "added" ? "Added to" : "Updated in"} ${name}: ${outcome.path}`);
   if (outcome.backup) ui.log.info(`Backup of the previous file: ${outcome.backup}`);
-  ui.log.info(`Restart ${name} (close it completely and open it again) to load emacp.`);
+  if (client === "unsloth") {
+    ui.log.info(`Import emacp in ${name} (Manage MCP servers > Import config) to load it.`);
+  } else {
+    ui.log.info(`Restart ${name} (close it completely and open it again) to load emacp.`);
+  }
   return "done";
 }

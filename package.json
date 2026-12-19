@@ -1,7 +1,7 @@
 {
   "name": "emacp",
   "version": "0.3.0",
-  "description": "Email MCP server for small local models: triage your Outlook mailbox from LM Studio Bionic, Claude Desktop or Cursor",
+  "description": "Email MCP server for small local models: triage your Outlook mailbox from LM Studio Bionic, Claude Desktop, Cursor or Unsloth Desktop",
   "scripts": {
     "test": "node --test",
     "start": "node src/index.js",
@@ -37,6 +37,7 @@
     "mcp",
     "outlook",
     "lmstudio",
-    "bionic"
+    "bionic",
+    "unsloth"
   ]
 }

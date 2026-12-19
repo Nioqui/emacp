@@ -1,6 +1,6 @@
 # emacp
 
-Email MCP for small local models: lets LM Studio Bionic, Claude Desktop or Cursor triage an Outlook mailbox through Microsoft Graph.
+Email MCP for small local models: lets LM Studio Bionic, Claude Desktop, Cursor or Unsloth Desktop triage an Outlook mailbox through Microsoft Graph.
 
 Built for small models: eight tools, short ids (`m1`, `m2`, ...) instead of 150-character Graph ids, and compact one-line text output.
 
@@ -42,6 +42,7 @@ emacp
 │  ✔ Bionic          connected        │
 │  · Claude Desktop  not connected    │
 │  · Cursor          not connected    │
+│  · Unsloth Desktop not connected    │
 ├─────────────────────────────────────╯
 ◆  What do you want to do?
 │  ● Sign in again
@@ -51,8 +52,8 @@ emacp
 ```
 
 1. **Sign in to Outlook**: the code is shown, copied to your clipboard and your browser opens. Paste the code and sign in.
-2. **Connect to an app**: pick Bionic, Claude Desktop or Cursor. Close Bionic first; the setup asks you to and lets you retry.
-3. Restart the app. It starts the server by itself; there is nothing else to run.
+2. **Connect to an app**: pick Bionic, Claude Desktop, Cursor or Unsloth Desktop. Close Bionic first; the setup asks you to and lets you retry.
+3. Restart the app. It starts the server by itself; there is nothing else to run. For Unsloth Desktop, import `~/.unsloth/mcp_servers.json` once from **Manage MCP servers > Import config** instead: Unsloth does not read that file on startup. Local commands must be enabled (the default while Remote/LAN access is off).
 
 The menu always suggests the next step and shows the status again after each action.
 
@@ -80,7 +81,7 @@ emacp cannot send email or delete permanently.
 | `emacp` / `emacp setup` | Interactive setup in the terminal. |
 | `emacp login` / `logout` | Sign in once, or delete the stored token. |
 | `emacp status` | Show the signed-in account and which clients are connected. |
-| `emacp connect <bionic\|claude\|cursor>` | Add or update only this server in the client's config. Backs the file up to `%APPDATA%\emacp\backups` first and writes nothing if the format is unexpected. Refuses while Bionic is running. |
+| `emacp connect <bionic\|claude\|cursor\|unsloth>` | Add or update only this server in the client's config. Backs the file up to `%APPDATA%\emacp\backups` first and writes nothing if the format is unexpected. Refuses while Bionic is running. Unsloth writes `~/.unsloth/mcp_servers.json` for its **Import config** dialog. |
 | `emacp client-config <client>` | Print the values to enter by hand. |
 | `emacp serve` / `emacp-server` | Run the MCP server over stdio. |
 
@@ -102,7 +103,7 @@ Point the setup at a throwaway folder (PowerShell; close the window afterwards):
 
 ```powershell
 $t = "$env:TEMP\emacp-test"
-mkdir "$t\.lmstudio\apps\bionic\.internal", "$t\.cursor", "$t\AppData\Claude" -Force | Out-Null
+mkdir "$t\.lmstudio\apps\bionic\.internal", "$t\.cursor", "$t\AppData\Claude", "$t\.unsloth" -Force | Out-Null
 '{"servers":[]}' | Set-Content "$t\.lmstudio\apps\bionic\.internal\ng-mcp.json"
 $env:EMACP_CACHE_DIR = "$t\cache"; $env:USERPROFILE = $t; $env:APPDATA = "$t\AppData"
 emacp
