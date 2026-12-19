@@ -4,7 +4,7 @@ import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
-import { configPath, connect, serverEntry } from "../src/clients.js";
+import { clientStatus, configPath, connect, serverEntry } from "../src/clients.js";
 
 const entry = { command: "C:\\node\\node.exe", args: ["C:\\pkg\\emacp\\src\\index.js"], cwd: "C:\\pkg\\emacp" };
 
@@ -143,6 +143,23 @@ test("connect claude creates the config file when the app folder exists", async 
     assert.equal(outcome.action, "added");
     assert.equal(outcome.backup, null);
     assert.deepEqual((await readJson(path)).mcpServers["emacp"], { command: entry.command, args: entry.args });
+  });
+});
+
+test("connect unsloth writes the same parametrized mcpServers entry and keeps other servers", async () => {
+  await withHome(async ({ home, env }) => {
+    const path = configPath("unsloth", env);
+    assert.equal(path, join(home, ".unsloth", "mcp_servers.json"));
+    await writeJson(path, { mcpServers: { other: { command: "x" } } });
+
+    const outcome = await connect("unsloth", entry, { env, backupDir: join(home, "b") });
+
+    assert.equal(outcome.action, "added");
+    assert.ok(outcome.backup);
+    assert.deepEqual(await readJson(path), {
+      mcpServers: { other: { command: "x" }, "emacp": { command: entry.command, args: entry.args } },
+    });
+    assert.equal((await clientStatus(env)).unsloth, true);
   });
 });
 

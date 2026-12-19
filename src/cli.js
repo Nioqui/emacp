@@ -27,8 +27,8 @@ Commands:
   logout                 delete the stored, encrypted token
   status                 show the signed-in account and connected clients
   serve                  run the MCP server over stdio (same as emacp-server)
-  connect <client>       add the server to bionic, claude or cursor (backs the config up first)
-  client-config <client> print what to enter in bionic, claude or cursor
+  connect <client>       add the server to bionic, claude, cursor or unsloth (backs the config up first)
+  client-config <client> print what to enter in bionic, claude, cursor or unsloth
   --version              print the version`;
 
 const say = (text = "") => console.log(text);
@@ -36,7 +36,7 @@ const say = (text = "") => console.log(text);
 function requireClient(args) {
   const client = args[0];
   if (!(client in CLIENTS)) {
-    console.error(`error: choose a client: bionic, claude or cursor${client ? ` (got "${client}")` : ""}`);
+    console.error(`error: choose a client: bionic, claude, cursor or unsloth${client ? ` (got "${client}")` : ""}`);
     return null;
   }
   return client;
@@ -95,7 +95,11 @@ const commands = {
       }
       say(`${outcome.action === "added" ? "Added" : "Updated"} ${SERVER_NAME} ${outcome.action === "added" ? "to" : "in"} ${name}: ${outcome.path}`);
       if (outcome.backup) say(`Backup of the previous file: ${outcome.backup}`);
-      say(`Restart ${name} (close it completely and open it again) to load ${SERVER_NAME}.`);
+      if (client === "unsloth") {
+        say(`Import ${SERVER_KEY} in ${name} (Manage MCP servers > Import config) to load ${SERVER_NAME}.`);
+      } else {
+        say(`Restart ${name} (close it completely and open it again) to load ${SERVER_NAME}.`);
+      }
       return 0;
     } catch (error) {
       console.error(`error: ${error.message}`);
@@ -123,6 +127,7 @@ const commands = {
     const where = {
       claude: "Claude Desktop: Settings > Developer > Edit Config (claude_desktop_config.json)",
       cursor: "Cursor: ~/.cursor/mcp.json (all projects) or .cursor/mcp.json (one project)",
+      unsloth: "Unsloth Desktop: ~/.unsloth/mcp_servers.json (then Manage MCP servers > Import config)",
     }[client];
     say(`Add this server to ${where}:`);
     say(JSON.stringify({ mcpServers: { [SERVER_KEY]: { command: entry.command, args: entry.args } } }, null, 2));

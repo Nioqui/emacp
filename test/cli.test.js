@@ -17,6 +17,7 @@ test("help lists the commands", () => {
   const { code, out } = run(["--help"]);
   assert.equal(code, 0);
   for (const cmd of ["login", "logout", "status", "serve", "connect", "client-config"]) assert.match(out, new RegExp(`\\b${cmd}\\b`));
+  assert.match(out, /unsloth/);
 });
 
 test("unknown command fails with usage", () => {
@@ -28,7 +29,7 @@ test("unknown command fails with usage", () => {
 test("connect requires a known client", () => {
   const { code, out } = run(["connect", "vscode"]);
   assert.equal(code, 1);
-  assert.match(out, /bionic, claude or cursor/);
+  assert.match(out, /bionic, claude, cursor or unsloth/);
 });
 
 test("client-config bionic prints the values to enter", () => {
@@ -44,6 +45,32 @@ test("client-config cursor prints a JSON snippet", () => {
   assert.equal(code, 0);
   const snippet = JSON.parse(out.slice(out.indexOf("{")));
   assert.equal(snippet.mcpServers["emacp"].command, process.execPath);
+});
+
+test("client-config unsloth prints the same JSON snippet", () => {
+  const { code, out } = run(["client-config", "unsloth"]);
+  assert.equal(code, 0);
+  const snippet = JSON.parse(out.slice(out.indexOf("{")));
+  assert.equal(snippet.mcpServers["emacp"].command, process.execPath);
+});
+
+test("connect unsloth writes the config and status shows it", async () => {
+  const home = await mkdtemp(join(tmpdir(), "omm-unsloth-cli-"));
+  try {
+    await mkdir(join(home, ".unsloth"));
+    const env = { USERPROFILE: home, HOME: home, EMACP_CACHE_DIR: join(home, "cache") };
+
+    const connected = run(["connect", "unsloth"], env);
+    assert.equal(connected.code, 0, connected.out);
+    assert.match(connected.out, /Added Emacp to Unsloth Desktop/);
+    const config = JSON.parse(await readFile(join(home, ".unsloth", "mcp_servers.json"), "utf8"));
+    assert.equal(config.mcpServers["emacp"].command, process.execPath);
+
+    const status = run(["status"], env);
+    assert.match(status.out, /Unsloth Desktop: connected/);
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
 });
 
 test("connect cursor writes the config and status reports not signed in", async () => {
